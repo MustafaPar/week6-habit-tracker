@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:  # manual/API runs; push and pull_request did not start runs on this account
 
 jobs:
   checks:
