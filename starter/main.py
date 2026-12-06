@@ -68,15 +68,16 @@ class CheckinIn(BaseModel):
     @field_validator("day")
     @classmethod
     def day_is_iso_date(cls, value: str) -> str:
-        # fromisoformat alone also accepts e.g. "20260922", so check the shape too.
+        message = (
+            f"day must be a real calendar date in YYYY-MM-DD format, got {value!r}"
+        )
+        # fromisoformat alone also accepts e.g. "20260922", so check the shape first.
+        if not ISO_DAY_RE.fullmatch(value):
+            raise ValueError(message)
         try:
-            if not ISO_DAY_RE.fullmatch(value):
-                raise ValueError
             date.fromisoformat(value)
         except ValueError:
-            raise ValueError(
-                f"day must be a real calendar date in YYYY-MM-DD format, got {value!r}"
-            ) from None
+            raise ValueError(message) from None
         return value
 
 

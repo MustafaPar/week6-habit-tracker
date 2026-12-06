@@ -34,9 +34,11 @@ def _error_messages(response):
 
 @pytest.mark.parametrize("name", ["", "   ", "\t\n"])
 def test_create_habit_rejects_empty_name(name):
+    before = len(client.get("/habits").json())
     r = client.post("/habits", json={"name": name})
     assert r.status_code == 422
     assert "habit name must not be empty" in _error_messages(r)
+    assert len(client.get("/habits").json()) == before  # nothing was stored
 
 
 def test_create_habit_rejects_missing_name():
