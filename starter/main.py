@@ -48,6 +48,13 @@ def init_db() -> None:
 init_db()
 
 
+def require_habit(conn: sqlite3.Connection, habit_id: int) -> None:
+    """Raise 404 if the habit does not exist."""
+    row = conn.execute("SELECT id FROM habits WHERE id = ?", (habit_id,)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="unknown habit")
+
+
 class HabitIn(BaseModel):
     name: str
 
@@ -74,11 +81,7 @@ def list_habits():
 @app.post("/habits/{habit_id}/checkin")
 def add_checkin(habit_id: int, checkin: CheckinIn):
     with closing(get_db()) as conn:
-        habit = conn.execute(
-            "SELECT id FROM habits WHERE id = ?", (habit_id,)
-        ).fetchone()
-        if habit is None:
-            raise HTTPException(status_code=404, detail="unknown habit")
+        require_habit(conn, habit_id)
         conn.execute(
             "INSERT INTO checkins (habit_id, day) VALUES (?, ?)",
             (habit_id, checkin.day),
@@ -104,11 +107,7 @@ def get_today() -> date:
 @app.get("/habits/{habit_id}/streak")
 def get_streak(habit_id: int, today: Annotated[date, Depends(get_today)]):
     with closing(get_db()) as conn:
-        habit = conn.execute(
-            "SELECT id FROM habits WHERE id = ?", (habit_id,)
-        ).fetchone()
-        if habit is None:
-            raise HTTPException(status_code=404, detail="unknown habit")
+        require_habit(conn, habit_id)
         rows = conn.execute(
             "SELECT DISTINCT day FROM checkins WHERE habit_id = ?", (habit_id,)
         ).fetchall()

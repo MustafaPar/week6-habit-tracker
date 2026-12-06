@@ -40,6 +40,11 @@ def fixed_today():
     app.dependency_overrides.pop(get_today, None)
 
 
+def checkin(hid: int, day: str) -> None:
+    r = client.post(f"/habits/{hid}/checkin", json={"day": day})
+    assert r.status_code == 200
+
+
 def test_streak_no_checkins(fixed_today):
     hid = client.post("/habits", json={"name": "Meditate"}).json()["id"]
     r = client.get(f"/habits/{hid}/streak")
@@ -50,7 +55,7 @@ def test_streak_no_checkins(fixed_today):
 def test_streak_multi_day_ending_today(fixed_today):
     hid = client.post("/habits", json={"name": "Run"}).json()["id"]
     for day in ["2026-09-20", "2026-09-21", "2026-09-22", "2026-09-22"]:
-        client.post(f"/habits/{hid}/checkin", json={"day": day})
+        checkin(hid, day)
     r = client.get(f"/habits/{hid}/streak")
     assert r.status_code == 200
     assert r.json()["streak"] == 3
@@ -60,7 +65,7 @@ def test_streak_gap_breaks_streak(fixed_today):
     hid = client.post("/habits", json={"name": "Journal"}).json()["id"]
     # 2026-09-20 is missing, so the earlier days do not count.
     for day in ["2026-09-17", "2026-09-18", "2026-09-19", "2026-09-21", "2026-09-22"]:
-        client.post(f"/habits/{hid}/checkin", json={"day": day})
+        checkin(hid, day)
     r = client.get(f"/habits/{hid}/streak")
     assert r.json()["streak"] == 2
 
@@ -68,9 +73,29 @@ def test_streak_gap_breaks_streak(fixed_today):
 def test_streak_zero_when_today_missing(fixed_today):
     hid = client.post("/habits", json={"name": "Floss"}).json()["id"]
     for day in ["2026-09-20", "2026-09-21"]:
-        client.post(f"/habits/{hid}/checkin", json={"day": day})
+        checkin(hid, day)
     r = client.get(f"/habits/{hid}/streak")
     assert r.json()["streak"] == 0
+
+
+def test_streak_ignores_future_checkins(fixed_today):
+    hid = client.post("/habits", json={"name": "Walk"}).json()["id"]
+    for day in ["2026-09-21", "2026-09-22", "2026-09-23"]:
+        checkin(hid, day)
+    r = client.get(f"/habits/{hid}/streak")
+    assert r.json()["streak"] == 2  # counts up to and including today only
+
+
+def test_streak_spans_month_boundary():
+    app.dependency_overrides[get_today] = lambda: date(2026, 10, 1)
+    try:
+        hid = client.post("/habits", json={"name": "Water"}).json()["id"]
+        for day in ["2026-09-29", "2026-09-30", "2026-10-01"]:
+            checkin(hid, day)
+        r = client.get(f"/habits/{hid}/streak")
+        assert r.json()["streak"] == 3
+    finally:
+        app.dependency_overrides.pop(get_today, None)
 
 
 def test_streak_unknown_habit_404():
