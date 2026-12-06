@@ -10,6 +10,16 @@ pytest                      # 3 tests should pass
 uvicorn main:app --reload   # http://localhost:8000  (docs at /docs)
 ```
 
+## Guardrails
+Lint, format and tests run locally and in CI (`.github/workflows/ci.yml`, on every push to
+`main` and every pull request). Any non-zero exit fails the build.
+```bash
+pip install -r requirements-dev.txt   # black + ruff, pinned
+ruff check .                          # lint: pyflakes, pycodestyle, import order, bugbear
+black --check .                       # formatting (use `black .` to fix)
+pytest                                # behavior; a failing test exits 1 and fails CI
+```
+
 ## Endpoints
 - `POST /habits` `{ "name": ... }`
 - `GET /habits`

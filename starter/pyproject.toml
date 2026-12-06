@@ -1,0 +1,15 @@
+[tool.black]
+line-length = 88
+target-version = ["py312"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+
+[tool.ruff.lint]
+# E/F: pycodestyle errors + pyflakes (default), I: import order, B: bugbear (likely bugs)
+select = ["E", "F", "I", "B"]
+
+[tool.pytest.ini_options]
+addopts = "-q"
+testpaths = ["."]
