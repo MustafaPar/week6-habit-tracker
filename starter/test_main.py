@@ -1,6 +1,9 @@
+from datetime import date
+
+import pytest
 from fastapi.testclient import TestClient
 
-from main import app
+from main import app, get_today
 
 client = TestClient(app)
 
@@ -25,3 +28,52 @@ def test_checkin_flow():
 def test_checkin_unknown_habit_404():
     r = client.post("/habits/99999/checkin", json={"day": "2026-09-22"})
     assert r.status_code == 404
+
+
+FIXED_TODAY = date(2026, 9, 22)
+
+
+@pytest.fixture
+def fixed_today():
+    app.dependency_overrides[get_today] = lambda: FIXED_TODAY
+    yield FIXED_TODAY
+    app.dependency_overrides.pop(get_today, None)
+
+
+def test_streak_no_checkins(fixed_today):
+    hid = client.post("/habits", json={"name": "Meditate"}).json()["id"]
+    r = client.get(f"/habits/{hid}/streak")
+    assert r.status_code == 200
+    assert r.json() == {"habit_id": hid, "streak": 0}
+
+
+def test_streak_multi_day_ending_today(fixed_today):
+    hid = client.post("/habits", json={"name": "Run"}).json()["id"]
+    for day in ["2026-09-20", "2026-09-21", "2026-09-22", "2026-09-22"]:
+        client.post(f"/habits/{hid}/checkin", json={"day": day})
+    r = client.get(f"/habits/{hid}/streak")
+    assert r.status_code == 200
+    assert r.json()["streak"] == 3
+
+
+def test_streak_gap_breaks_streak(fixed_today):
+    hid = client.post("/habits", json={"name": "Journal"}).json()["id"]
+    # 2026-09-20 is missing, so the earlier days do not count.
+    for day in ["2026-09-17", "2026-09-18", "2026-09-19", "2026-09-21", "2026-09-22"]:
+        client.post(f"/habits/{hid}/checkin", json={"day": day})
+    r = client.get(f"/habits/{hid}/streak")
+    assert r.json()["streak"] == 2
+
+
+def test_streak_zero_when_today_missing(fixed_today):
+    hid = client.post("/habits", json={"name": "Floss"}).json()["id"]
+    for day in ["2026-09-20", "2026-09-21"]:
+        client.post(f"/habits/{hid}/checkin", json={"day": day})
+    r = client.get(f"/habits/{hid}/streak")
+    assert r.json()["streak"] == 0
+
+
+def test_streak_unknown_habit_404():
+    r = client.get("/habits/99999/streak")
+    assert r.status_code == 404
+    assert r.json()["detail"] == "unknown habit"
