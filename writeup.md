@@ -11,9 +11,9 @@
 > separate sub-agent had written, listed 12 findings, and fixed, deferred or documented each one. I
 > then received the findings and decisions as a table and approved them. I also installed CodeRabbit.
 > So the comparison below is "Claude Code's review, approved by me, vs. CodeRabbit", not a human
-> review. Claude Code also set up the guardrails and drafted this writeup. A later check with ChatGPT is
+> review. Claude Code also set up the guardrails and drafted this writeup (except "What I learned"). A later check with ChatGPT is
 > reported separately in Section 3; it is also an AI review. I have not done an independent line-by-line
-> review of my own.
+> review of my own. The reflections are based on my own thoughts and were translated from Turkish into English with AI assistance.
 
 ---
 
@@ -195,8 +195,8 @@ agent's work was weakest.
 
 ## 4. What I learned
 
-Deterministic guardrails and LLM review caught different things here: ruff, black and pytest stopped formatting drift and a failing test, while every substantive issue (weak tests, untested spec clauses, a missing dependency constraint) came from reading the diff.
-The agent's code was functionally correct on both tasks, so the real risk was that the tests would not notice if it later broke, and that is exactly the area CodeRabbit did not comment on.
-CodeRabbit was precise, produced no false positives, and spotted a deployment risk my diff-focused review missed, so I would use it as a second reader that adds findings.
-I am not comfortable letting it be the gate that decides a PR is well tested.
-My rule going forward: CI must be green, a human must check the tests against the spec, and AI review comments are inputs to that decision rather than a replacement for it.
+It is definitely useful, because CodeRabbit can scan the code and find a mistake that the developer
+missed. I think human review is necessary at this stage. I do not know if this will change in the
+future, but right now I think AI can also make mistakes. I think the prompts and the scope we give
+also play a role in these mistakes. I think automated tests are important because they save time and
+also let us run the tests we need.
